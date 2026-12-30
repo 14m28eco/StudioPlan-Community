@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Community Chat | StudioPlan</title>
+<link rel="icon" href="./favicon-32.png">
+<style>
+:root{--bg:#faf9f5;--s:#fff;--s2:#f3f2ed;--ink:#141413;--ink2:#4a4945;--mute:#6b6a65;--line:#e8e6df;--a:#0f766e;--soft:#e6f2f0;--danger:#dc2626;--me:#dff2ef}
+@media(prefers-color-scheme:dark){:root{--bg:#111110;--s:#181817;--s2:#232321;--ink:#f5f4f0;--ink2:#c8c7c1;--mute:#9b9a94;--line:#2d2d2a;--a:#14b8a6;--soft:#12302c;--me:#123a35}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100dvh;overflow:hidden;background:var(--s);color:var(--ink);font:14.5px/1.42 Inter,system-ui,-apple-system,sans-serif}
+#app{display:flex;flex-direction:column;height:100dvh;position:relative;overflow:hidden;background-color:var(--s);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg font-family='Georgia,serif' font-weight='700' fill='%230f766e' letter-spacing='2'%3E%3Ctext x='18' y='44' fill-opacity='0.055' font-size='16' transform='rotate(-16 18 44)'%3ESPTC%3C/text%3E%3Ctext x='86' y='112' fill-opacity='0.048' font-size='15' transform='rotate(-16 86 112)'%3ESPTC%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-size:150px 150px}
+@media(prefers-color-scheme:dark){#app{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg font-family='Georgia,serif' font-weight='700' fill='%2314b8a6' letter-spacing='2'%3E%3Ctext x='18' y='44' fill-opacity='0.062' font-size='16' transform='rotate(-16 18 44)'%3ESPTC%3C/text%3E%3Ctext x='86' y='112' fill-opacity='0.055' font-size='15' transform='rotate(-16 86 112)'%3ESPTC%3C/text%3E%3C/g%3E%3C/svg%3E")}}
+.hide{display:none!important}
+/* Standalone header (hidden when embedded in community.html) */
+#topHdr{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;background:var(--s);border-bottom:1px solid var(--line);flex:none;z-index:10}
+body.embed #topHdr{display:none!important}
+#topHdr .av{width:34px;height:34px;border-radius:10px;overflow:hidden;flex:none;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--a)}
+#topHdr .av img{width:100%;height:100%;object-fit:cover}
+#topHdr .mid{flex:1;min-width:0}
+#topHdr .title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topHdr .sub{font-size:11.5px;color:var(--mute)}
+.icon-btn{border:0;background:transparent;color:var(--ink2);width:36px;height:36px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+.icon-btn:active{background:var(--soft);color:var(--a)}
+.icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* Active call banner */
+#callBar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--a);flex:none;z-index:9}
+#callBar button{margin-left:auto;border:0;background:var(--a);color:#fff;font:700 12px inherit;padding:5px 12px;border-radius:99px;cursor:pointer}
+/* Messages scroll */
+#msgScroll{flex:1;overflow-y:auto;padding:12px 12px 10px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.empty{margin:auto;text-align:center;color:var(--mute);font-size:13.5px;padding:24px}
+.day-sep{align-self:center;font-size:11px;font-weight:600;color:var(--mute);background:var(--s2);padding:3px 10px;border-radius:99px;margin:4px 0}
+.m-wrap{display:flex;flex-direction:column;max-width:82%;align-self:flex-start}
+.m-wrap.me{align-self:flex-end;align-items:flex-end}
+.m-sender{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 3px 4px}
+.m-sender .s-av{width:18px;height:18px;border-radius:50%;background:var(--soft);color:var(--a);display:grid;place-items:center;font-size:9.5px;font-weight:800;overflow:hidden;flex:none}
+.m-sender .s-av img{width:100%;height:100%;object-fit:cover}
+.bubble{position:relative;background:var(--s);border:1px solid var(--line);border-radius:16px 16px 16px 5px;padding:8px 11px 6px;box-shadow:0 1px 2px rgba(0,0,0,.03);overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+.m-wrap.me .bubble{background:var(--me);border-color:transparent;border-radius:16px 16px 5px 16px}
+.m-text{white-space:pre-wrap;font-size:14.2px;line-height:1.42}
+.m-text a{color:var(--a)}
+.m-quote{border-left:2.5px solid var(--a);background:rgba(15,118,110,.07);border-radius:6px;padding:4px 8px;margin-bottom:5px;font-size:12px;color:var(--ink2)}
+.m-quote b{display:block;font-size:11px;color:var(--a)}
+.m-img{display:block;max-width:100%;max-height:280px;border-radius:10px;margin-bottom:4px;cursor:zoom-in}
+.m-file{display:flex;align-items:center;gap:8px;background:var(--s2);padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:600;margin-bottom:4px}
+.m-file svg{width:18px;height:18px;stroke:var(--a);fill:none;stroke-width:2;flex:none}
+.m-code{background:var(--s2);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:4px}
+.m-code-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;font-size:10.5px;font-weight:700;color:var(--mute);border-bottom:1px solid var(--line)}
+.m-code-hdr button{border:0;background:none;color:var(--a);font:700 11px inherit;cursor:pointer;padding:2px 6px}
+.m-code pre{margin:0;padding:8px;font:12px/1.4 ui-monospace,monospace;overflow-x:auto;white-space:pre}
+/* Voice message player (Pulse-style, NO transcription) */
+.vx{display:flex;align-items:center;gap:8px;min-width:190px;max-width:260px;padding:2px 0}
+.vx-play{width:34px;height:34px;border-radius:50%;border:0;background:var(--a);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.vx-play svg{width:14px;height:14px;fill:currentColor}
+.vx-wave{flex:1;display:flex;align-items:center;gap:2px;height:26px}
+.vx-bar{flex:1;min-width:2px;border-radius:2px;background:var(--a);opacity:.32;transition:opacity .15s}
+.vx-bar.on{opacity:1}
+.vx-dur{font-size:11px;font-weight:700;color:var(--mute);min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.vx-spd{border:0;background:var(--s2);color:var(--ink2);font:700 10.5px inherit;border-radius:6px;padding:3px 5px;cursor:pointer}
+/* Poll */
+.poll{min-width:200px}
+.poll-q{font-weight:700;font-size:13.5px;margin-bottom:6px}
+.poll-opt{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid var(--line);background:var(--s2);border-radius:9px;padding:7px 10px;margin:4px 0;font:600 12.5px inherit;color:var(--ink);cursor:pointer;overflow:hidden;text-align:left}
+.poll-opt .fill{position:absolute;left:0;top:0;bottom:0;background:var(--soft);z-index:0}
+.poll-opt span{position:relative;z-index:1}
+.poll-opt.voted{border-color:var(--a)}
+.m-meta{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;color:var(--mute);margin-top:2px}
+.m-reacts{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.r-pill{border:1px solid var(--line);background:var(--s);border-radius:99px;padding:2px 7px;font-size:11.5px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.r-pill.mine{border-color:var(--a);background:var(--soft);color:var(--a);font-weight:700}
+.m-del{font-style:italic;color:var(--mute);font-size:13px}
+/* Reply strip */
+#replyBar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--s2);border-top:1px solid var(--line);font-size:12px;flex:none}
+#replyBar .rb-mid{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#replyBar b{color:var(--a);margin-right:4px}
+/* Composer pinned to bottom — transparent floating bar, no white strip or top line */
+#composer{display:flex;align-items:flex-end;gap:8px;padding:6px 10px max(10px,env(safe-area-inset-bottom,10px));background:transparent;border-top:0;flex:none;position:relative;z-index:8}
+#btnAttach{width:40px;height:40px;border:1px solid var(--line);background:var(--s);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+#inp{flex:1;min-width:0;max-height:110px;resize:none;border:1px solid var(--line);border-radius:22px;background:var(--s);color:var(--ink);font:14.5px/1.35 inherit;padding:10px 15px;outline:none;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+#inp:focus{border-color:var(--a)}
+#recBar{flex:1;display:flex;align-items:center;gap:8px;background:var(--soft);color:var(--a);border-radius:20px;padding:9px 14px;font-weight:700;font-size:13px}
+#recBar .dot{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:pulse 1s infinite}
+#recBar button{margin-left:auto;border:0;background:none;color:var(--ink2);font:700 12px inherit;cursor:pointer}
+@keyframes pulse{50%{opacity:.25}}
+#btnSendMic{width:40px;height:40px;border-radius:50%;border:0;background:var(--a);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;padding:0;box-shadow:0 2px 8px rgba(15,118,110,.22)}
+#btnSendMic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+/* Popovers & Modals */
+.pop{position:fixed;background:var(--s);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18);z-index:60;min-width:190px;display:flex;flex-direction:column;gap:2px}
+#attachPop{left:10px;bottom:64px}
+#menuPop{top:8px;right:10px}
+.pop button{display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--ink);font:600 13.5px inherit;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;width:100%}
+.pop button:active,.pop button:hover{background:var(--soft);color:var(--a)}
+.pop button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pop button.danger{color:var(--danger)}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:100%;max-width:400px;max-height:82dvh;overflow-y:auto;background:var(--s);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.24)}
+.modal h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;justify-content:space-between}
+.modal h3 button{border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;padding:2px 6px}
+.modal input,.modal textarea,.modal select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin:5px 0}
+.btn-pri{width:100%;border:0;background:var(--a);color:#fff;font:700 13.5px inherit;padding:11px;border-radius:99px;cursor:pointer;margin-top:8px}
+.mem-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mem-row:last-child{border-bottom:0}
+.mem-row .av{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--a);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;overflow:hidden}
+.mem-row .av img{width:100%;height:100%;object-fit:cover}
+.mem-row .nm{font-weight:700;font-size:13.5px;display:flex;align-items:center}
+.mem-row .role{margin-left:auto;font-size:11px;font-weight:700;color:var(--a);background:var(--soft);padding:2px 8px;border-radius:99px}
+.react-row{display:flex;justify-content:space-around;padding:4px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.react-row button{width:auto!important;padding:6px 8px!important;font-size:19px!important}
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:99px;z-index:120;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+/* Call overlay */
+#callOvl{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#callOvl .c-av{width:92px;height:92px;border-radius:26px;background:var(--soft);display:grid;place-items:center;overflow:hidden;box-shadow:0 12px 30px rgba(15,118,110,.2)}
+#callOvl .c-av img{width:100%;height:100%;object-fit:cover}
+#callOvl h2{margin:0;font-size:20px}
+#callOvl p{margin:0;color:var(--mute);font-size:13.5px}
+.call-acts{display:flex;gap:16px;margin-top:16px}
+.call-acts button{width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--s2);color:var(--ink)}
+.call-acts button.end{background:var(--danger);color:#fff}
+.call-acts button.muted{background:var(--a);color:#fff}
+.call-acts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock-msg{margin:auto;text-align:center;padding:24px;color:var(--mute)}
+.lock-msg button{margin-top:10px;border:0;background:var(--a);color:#fff;font:700 13.5px inherit;padding:10px 20px;border-radius:99px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topHdr">
+    <div class="av"><img src="./community-192.png" alt="Community" onerror="this.remove();this.parentNode.textContent='C'"></div>
+    <div class="mid">
+      <div class="title">Community Chat</div>
+      <div class="sub" id="hdrSub">Official space</div>
+    </div>
+    <button type="button" class="icon-btn" id="btnCall" aria-label="Audio call"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+    <button type="button" class="icon-btn" id="btnMenu" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+
+  <div id="callBar" class="hide">
+    <span>● Audio call active in Community Chat</span>
+    <button type="button" id="btnJoinCall">Join</button>
+  </div>
+
+  <div id="msgScroll"><div class="empty">Loading community chat...</div></div>
+
+  <div id="replyBar" class="hide">
+    <div class="rb-mid"><b id="rbWho"></b><span id="rbTxt"></span></div>
+    <button type="button" class="icon-btn" id="rbClose" style="width:26px;height:26px" aria-label="Cancel reply"><svg viewBox="0 0 24 24" style="width:15px;height:15px"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+  </div>
+
+  <div id="composer">
+    <button type="button" class="icon-btn" id="btnAttach" aria-label="Attach"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    <textarea id="inp" rows="1" placeholder="Message…"></textarea>
+    <div id="recBar" class="hide"><span class="dot"></span><span id="recTime">0:00</span><button type="button" id="btnRecCancel">Cancel</button></div>
+    <button type="button" id="btnSendMic" aria-label="Voice message">
+      <svg id="icoMic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+      <svg id="icoSend" class="hide" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<input type="file" id="inpPhoto" accept="image/*" class="hide">
+<input type="file" id="inpFile" class="hide">
+<div id="popHost"></div>
+<div id="modalHost"></div>
+<div id="callOvl" class="hide">
+  <div class="c-av"><img src="./community-192.png" alt="" onerror="this.remove();this.parentNode.textContent='C'"></div>
+  <h2>Community Chat</h2>
+  <p id="callStatus">Connecting audio call…</p>
+  <div class="call-acts">
+    <button type="button" id="btnCallMute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+    <button type="button" id="btnCallEnd" class="end" aria-label="End call"><svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 2 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCQvgAn10p8CZu5x4odpHkdFF_zFwnItlA",
+  authDomain: "gen-lang-client-0554388181.firebaseapp.com",
+  projectId: "gen-lang-client-0554388181",
+  storageBucket: "gen-lang-client-0554388181.firebasestorage.app",
+  messagingSenderId: "203193137344",
+  appId: "1:203193137344:web:ce1fdae6534efa40899525"
+});
+const auth = firebase.auth(), db = firebase.firestore(), { FieldValue } = firebase.firestore;
+const $ = (i) => document.getElementById(i);
+const sp = new URLSearchParams(location.search);
+const GID = sp.get("group") || "tester-community";
+const EMBED = sp.get("embed") === "community" || window.self !== window.top;
+if (EMBED) document.body.classList.add("embed");
+
+const TEAM = "14m28eco@gmail.com";
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const ini = (n) => (String(n || "U").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2) || "U").toUpperCase();
+const fmtTime = (ts) => ts ? new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+const fmtDay = (ts) => {
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return "Today";
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { day: "numeric", month: "short" });
+};
+const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); };
+
+const grpRef = () => db.collection("groups").doc(GID);
+const msgsCol = () => grpRef().collection("messages");
+
+let me = null, team = false, group = null, msgs = [], replyTo = null, editingId = null;
+let verifiedSet = new Set(), testersSet = new Set(), vbSeq = 0;
+let muted = localStorage.getItem("sp_comm_muted") === "1";
+let clearedAt = Number(localStorage.getItem("sp_comm_cleared") || 0);
+let unsubs = [], curAudio = null, curAudioId = null;
+
+// Real-time Verified & Tester badges (exact Pulse icons)
+const VB_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" aria-label="Verified" style="display:inline-block;width:14px;height:14px;flex-shrink:0;vertical-align:-2px"><defs><clipPath id="spvc"><rect x="4" y="4" width="16" height="16" rx="3.2"/><rect x="4" y="4" width="16" height="16" rx="3.2" transform="rotate(45 12 12)"/></clipPath></defs><g fill="#0f736c"><rect x="4" y="4" width="16" height="16" rx="3.2"/><rect x="4" y="4" width="16" height="16" rx="3.2" transform="rotate(45 12 12)"/></g><path d="M7.2 12.6L10.3 15.7L21.5 4.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" clip-path="url(#spvc)"/></svg>`;
+function badgeHtml(uid) {
+  if (!uid) return "";
+  let out = "";
+  if (verifiedSet.has(uid)) out += `<span style="margin-left:3px">${VB_SVG.replace(/spvc/g, "spv" + (++vbSeq))}</span>`;
+  if (testersSet.has(uid)) out += `<img src="./favicon-32.png" alt="Tester" title="Verified tester" style="width:13px;height:13px;margin-left:3px;vertical-align:-2px;border-radius:3px" onerror="this.remove()">`;
+  return out;
+}
+function myName() { return me ? (me.displayName || me.email.split("@")[0]) : "User"; }
+
+// Listen to parent community.html header Call / Settings buttons
+window.addEventListener("message", (ev) => {
+  const d = ev && ev.data;
+  if (!d || typeof d !== "object") return;
+  if (d.type === "SP_COMMUNITY_CALL") startOrJoinCall();
+  else if (d.type === "SP_COMMUNITY_MENU") openMenu();
+});
+
+$("btnCall").onclick = startOrJoinCall;
+$("btnMenu").onclick = (e) => { e.stopPropagation(); openMenu(); };
+$("btnJoinCall").onclick = startOrJoinCall;
+$("rbClose").onclick = () => { replyTo = null; $("replyBar").classList.add("hide"); };
+
+// Auth & real-time listeners
+auth.onAuthStateChanged((u) => {
+  unsubs.forEach((fn) => fn()); unsubs = [];
+  me = u;
+  if (!u) {
+    $("msgScroll").innerHTML = `<div class="lock-msg">Sign in with Google to join Community Chat.<br><button type="button" id="inBtn">Sign in</button></div>`;
+    $("inBtn").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch((e) => toast(e.code || e.message));
+    return;
+  }
+  team = u.email === TEAM && u.emailVerified;
+
+  unsubs.push(db.collection("verified").onSnapshot((s) => { verifiedSet = new Set(s.docs.map((d) => d.id)); renderMsgs(); }, () => {}));
+  unsubs.push(db.collection("testers").onSnapshot((s) => { testersSet = new Set(s.docs.map((d) => d.id)); renderMsgs(); }, () => {}));
+  unsubs.push(grpRef().onSnapshot((doc) => {
+    group = doc.exists ? { id: doc.id, ...doc.data() } : null;
+    const cnt = group ? Number(group.memberCount || (group.members || []).length) : 0;
+    $("hdrSub").textContent = `${cnt} ${cnt === 1 ? "member" : "members"} · Community`;
+    const activeCall = group && group.activeCall && (Date.now() - (group.activeCall.at || 0) < 3600000);
+    $("callBar").classList.toggle("hide", !activeCall || !$("callOvl").classList.contains("hide"));
+  }, () => {}));
+  unsubs.push(msgsCol().orderBy("createdAt", "asc").limitToLast(200).onSnapshot((snap) => {
+    msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderMsgs(true);
+  }, (e) => {
+    $("msgScroll").innerHTML = `<div class="empty">Could not load messages: ${esc(e.code || e.message)}</div>`;
+  }));
+});
+
+function renderMsgs(autoScroll = false) {
+  const host = $("msgScroll");
+  const nearBottom = host.scrollHeight - host.scrollTop - host.clientHeight < 120;
+  const visible = msgs.filter((m) => (m.createdAt || 0) > clearedAt);
+  if (!visible.length) {
+    host.innerHTML = `<div class="empty">Say hi to start the conversation.</div>`;
+    return;
+  }
+  let html = "", lastDay = "";
+  visible.forEach((m) => {
+    const day = m.createdAt ? fmtDay(m.createdAt) : "";
+    if (day && day !== lastDay) { lastDay = day; html += `<div class="day-sep">${esc(day)}</div>`; }
+    const isMe = me && m.senderUid === me.uid;
+    const meta = (group && group.memberMeta && group.memberMeta[m.senderUid]) || {};
+    const sn = m.senderName || meta.name || (meta.email ? meta.email.split("@")[0] : "Member");
+    const spUrl = meta.photoURL || "";
+    let body = "";
+    if (m.deleted) {
+      body = `<span class="m-del">Message deleted</span>`;
+    } else {
+      if (m.replyTo && m.replyTo.text) {
+        body += `<div class="m-quote"><b>${esc(m.replyTo.name || "Member")}</b>${esc(String(m.replyTo.text).slice(0, 120))}</div>`;
+      }
+      if (m.kind === "image" && m.mediaUrl) {
+        body += `<img class="m-img" src="${esc(m.mediaUrl)}" alt="Photo" data-zoom="${esc(m.mediaUrl)}">`;
+      } else if (m.kind === "file" && m.mediaUrl) {
+        body += `<a class="m-file" href="${esc(m.mediaUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>${esc(m.fileName || "File")}</span></a>`;
+      } else if (m.kind === "voice" && m.audioUrl) {
+        const bars = Array.isArray(m.wave) && m.wave.length ? m.wave : [25,45,65,35,80,55,40,70,50,60,30,75,45,55,35,60];
+        body += `<div class="vx" data-vx="${esc(m.id)}">
+          <button type="button" class="vx-play" data-vx-play="${esc(m.id)}" aria-label="Play voice"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></button>
+          <div class="vx-wave">${bars.map((h) => `<span class="vx-bar" style="height:${Math.max(4, Math.round(h * 0.24))}px"></span>`).join("")}</div>
+          <span class="vx-dur">${esc(m.duration || "0:05")}</span>
+          <button type="button" class="vx-spd" data-vx-spd="${esc(m.id)}">1x</button>
+        </div>`;
+      } else if (m.kind === "code") {
+        body += `<div class="m-code"><div class="m-code-hdr"><span>${esc((m.lang || "CODE").toUpperCase())}</span><button type="button" data-copy-code="${esc(m.id)}">Copy</button></div><pre>${esc(m.text || "")}</pre></div>`;
+      } else if (m.kind === "poll" && m.poll) {
+        const opts = m.poll.options || [], votes = m.poll.votes || {};
+        const tot = Object.values(votes).reduce((a, b) => a + (Array.isArray(b) ? b.length : 0), 0);
+        body += `<div class="poll"><div class="poll-q">${esc(m.poll.question || "Poll")}</div>${opts.map((o, i) => {
+          const arr = Array.isArray(votes[i]) ? votes[i] : [];
+          const pct = tot ? Math.round(arr.length / tot * 100) : 0;
+          const voted = me && arr.includes(me.uid);
+          return `<button type="button" class="poll-opt ${voted ? "voted" : ""}" data-poll="${esc(m.id)}:${i}"><span class="fill" style="width:${pct}%"></span><span>${esc(o)}</span><span>${pct}%</span></button>`;
+        }).join("")}</div>`;
+      }
+      if (m.text && m.kind !== "code") body += `<div class="m-text">${linkify(m.text)}</div>`;
+    }
+    const reacts = m.reactions || {};
+    const rKeys = Object.keys(reacts).filter((k) => Array.isArray(reacts[k]) && reacts[k].length);
+    const rHtml = rKeys.length ? `<div class="m-reacts">${rKeys.map((k) => `<button type="button" class="r-pill ${me && reacts[k].includes(me.uid) ? "mine" : ""}" data-react="${esc(m.id)}:${esc(k)}">${esc(k)} ${reacts[k].length}</button>`).join("")}</div>` : "";
+
+    html += `<div class="m-wrap ${isMe ? "me" : ""}" data-mid="${esc(m.id)}">
+      ${!isMe ? `<div class="m-sender"><span class="s-av">${spUrl ? `<img src="${esc(spUrl)}" alt="">` : esc(ini(sn))}</span><span>${esc(sn)}</span>${badgeHtml(m.senderUid)}</div>` : ""}
+      <div class="bubble" data-tap="${esc(m.id)}">
+        ${body}
+        <div class="m-meta">${m.edited && !m.deleted ? "edited · " : ""}${esc(fmtTime(m.createdAt))}</div>
+      </div>
+      ${rHtml}
+    </div>`;
+  });
+  host.innerHTML = html;
+  if (autoScroll || nearBottom) host.scrollTop = host.scrollHeight;
+
+  host.querySelectorAll("[data-tap]").forEach((el) => el.onclick = (e) => {
+    if (e.target.closest("a,button,img")) return;
+    const m = msgs.find((x) => x.id === el.dataset.tap);
+    if (m && !m.deleted) openMsgActions(m, el);
+  });
+  host.querySelectorAll("[data-zoom]").forEach((img) => img.onclick = (e) => {
+    e.stopPropagation();
+    openModal(`<h3>Photo<button type="button" data-x>&times;</button></h3><img src="${esc(img.dataset.zoom)}" style="width:100%;border-radius:12px">`);
+  });
+  host.querySelectorAll("[data-copy-code]").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const m = msgs.find((x) => x.id === b.dataset.copyCode);
+    if (m) navigator.clipboard.writeText(m.text || "").then(() => toast("Copied code"));
+  });
+  host.querySelectorAll("[data-react]").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const [mid, emo] = b.dataset.react.split(":");
+    toggleReact(mid, emo);
+  });
+  host.querySelectorAll("[data-poll]").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const [mid, oi] = b.dataset.poll.split(":");
+    votePoll(mid, Number(oi));
+  });
+  host.querySelectorAll("[data-vx-play]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); playVoice(b.dataset.vxPlay); });
+  host.querySelectorAll("[data-vx-spd]").forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const spds = [1, 1.5, 2], cur = parseFloat(b.textContent) || 1;
+    const next = spds[(spds.indexOf(cur) + 1) % spds.length];
+    b.textContent = next + "x";
+    if (curAudio && curAudioId === b.dataset.vxSpd) curAudio.playbackRate = next;
+  });
+}
+
+function playVoice(id) {
+  const m = msgs.find((x) => x.id === id);
+  if (!m || !m.audioUrl) return;
+  const wrap = document.querySelector(`[data-vx="${CSS.escape(id)}"]`);
+  if (curAudio && curAudioId === id) {
+    if (curAudio.paused) { curAudio.play(); setPlayIcon(wrap, true); }
+    else { curAudio.pause(); setPlayIcon(wrap, false); }
+    return;
+  }
+  if (curAudio) { curAudio.pause(); const prev = document.querySelector(`[data-vx="${CSS.escape(curAudioId)}"]`); setPlayIcon(prev, false); }
+  curAudio = new Audio(m.audioUrl);
+  curAudioId = id;
+  const spdBtn = wrap && wrap.querySelector(".vx-spd");
+  if (spdBtn) curAudio.playbackRate = parseFloat(spdBtn.textContent) || 1;
+  curAudio.ontimeupdate = () => {
+    if (!wrap || !curAudio.duration) return;
+    const pct = curAudio.currentTime / curAudio.duration;
+    const bars = wrap.querySelectorAll(".vx-bar");
+    bars.forEach((b, i) => b.classList.toggle("on", i / bars.length <= pct));
+  };
+  curAudio.onended = () => {
+    setPlayIcon(wrap, false);
+    if (wrap) wrap.querySelectorAll(".vx-bar").forEach((b) => b.classList.remove("on"));
+  };
+  curAudio.play().then(() => setPlayIcon(wrap, true)).catch(() => toast("Could not play audio"));
+}
+function setPlayIcon(wrap, playing) {
+  if (!wrap) return;
+  const btn = wrap.querySelector(".vx-play");
+  if (btn) btn.innerHTML = playing ? '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : '<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+}
+
+// Sending & editing messages
+async function sendPayload(payload) {
+  if (!me) return toast("Sign in first");
+  const now = Date.now();
+  const data = {
+    senderUid: me.uid,
+    senderName: myName(),
+    createdAt: now,
+    reactions: {},
+    ...payload
+  };
+  if (replyTo) { data.replyTo = replyTo; replyTo = null; $("replyBar").classList.add("hide"); }
+  await msgsCol().add(data);
+  await grpRef().set({
+    lastMessage: payload.text || (payload.kind === "image" ? "Photo" : payload.kind === "voice" ? "Voice message" : payload.kind === "poll" ? "Poll" : "File"),
+    lastSenderUid: me.uid,
+    lastSenderName: myName(),
+    lastMessageAt: now,
+    updatedAt: now
+  }, { merge: true }).catch(() => {});
+}
+
+async function sendText() {
+  const txt = $("inp").value.trim();
+  if (!txt) return;
+  $("inp").value = ""; syncComposer();
+  if (editingId) {
+    const id = editingId; editingId = null;
+    await msgsCol().doc(id).update({ text: txt, edited: true }).catch((e) => toast(e.message));
+    return;
+  }
+  await sendPayload({ kind: "text", text: txt }).catch((e) => toast(e.code || e.message));
+}
+
+function syncComposer() {
+  const has = $("inp").value.trim().length > 0;
+  $("icoMic").classList.toggle("hide", has);
+  $("icoSend").classList.toggle("hide", !has);
+  $("inp").style.height = "auto";
+  $("inp").style.height = Math.min(110, $("inp").scrollHeight) + "px";
+}
+$("inp").oninput = syncComposer;
+$("inp").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } };
+
+// Voice recorder
+let rec = null, recChunks = [], recTimer = null, recStart = 0, recCanceled = false;
+$("btnSendMic").onclick = () => {
+  if ($("inp").value.trim().length > 0) return sendText();
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  startRec();
+};
+$("btnRecCancel").onclick = () => { recCanceled = true; if (rec && rec.state === "recording") rec.stop(); };
+
+async function startRec() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = []; recCanceled = false;
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearInterval(recTimer);
+      $("recBar").classList.add("hide"); $("inp").classList.remove("hide");
+      const dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+      if (recCanceled || !recChunks.length) return;
+      const blob = new Blob(recChunks, { type: rec.mimeType || "audio/webm" });
+      if (blob.size > 650000) return toast("Voice note too long (max ~45s)");
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const wave = Array.from({ length: 18 }, () => Math.floor(22 + Math.random() * 68));
+        const dStr = `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, "0")}`;
+        await sendPayload({ kind: "voice", audioUrl: reader.result, duration: dStr, wave }).catch((e) => toast(e.message));
+      };
+      reader.readAsDataURL(blob);
+    };
+    recStart = Date.now();
+    rec.start();
+    $("inp").classList.add("hide"); $("recBar").classList.remove("hide"); $("recTime").textContent = "0:00";
+    recTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - recStart) / 1000);
+      $("recTime").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }, 300);
+  } catch (e) { toast("Microphone permission denied"); }
+}
+
+// Plus (+) Attachment popup
+$("btnAttach").onclick = (e) => {
+  e.stopPropagation();
+  if ($("attachPop")) { closePops(); return; }
+  closePops();
+  $("popHost").innerHTML = `<div class="pop" id="attachPop">
+    <button type="button" id="atPhoto"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>Photo</button>
+    <button type="button" id="atFile"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>File / Document</button>
+    <button type="button" id="atCode"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Code snippet</button>
+    <button type="button" id="atPoll"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Poll</button>
+  </div>`;
+  $("atPhoto").onclick = () => { closePops(); $("inpPhoto").click(); };
+  $("atFile").onclick = () => { closePops(); $("inpFile").click(); };
+  $("atCode").onclick = () => {
+    closePops();
+    openModal(`<h3>Share code<button type="button" data-x>&times;</button></h3>
+      <select id="cdLang"><option value="html">HTML</option><option value="css">CSS</option><option value="js">JavaScript</option><option value="python">Python</option><option value="text">Text</option></select>
+      <textarea id="cdTxt" rows="6" placeholder="Paste code here…"></textarea>
+      <button type="button" class="btn-pri" id="cdSend">Send code</button>`);
+    $("cdSend").onclick = async () => {
+      const t = $("cdTxt").value;
+      if (!t.trim()) return;
+      closeModal();
+      await sendPayload({ kind: "code", lang: $("cdLang").value, text: t }).catch((e) => toast(e.message));
+    };
+  };
+  $("atPoll").onclick = () => {
+    closePops();
+    openModal(`<h3>Create poll<button type="button" data-x>&times;</button></h3>
+      <input id="plQ" placeholder="Ask a question…">
+      <input class="plO" placeholder="Option 1">
+      <input class="plO" placeholder="Option 2">
+      <input class="plO" placeholder="Option 3 (optional)">
+      <button type="button" class="btn-pri" id="plSend">Post poll</button>`);
+    $("plSend").onclick = async () => {
+      const q = $("plQ").value.trim();
+      const opts = [...document.querySelectorAll(".plO")].map((i) => i.value.trim()).filter(Boolean);
+      if (!q || opts.length < 2) return toast("Enter a question and 2+ options");
+      closeModal();
+      await sendPayload({ kind: "poll", poll: { question: q, options: opts, votes: {} } }).catch((e) => toast(e.message));
+    };
+  };
+};
+
+$("inpPhoto").onchange = async () => {
+  const f = $("inpPhoto").files[0]; $("inpPhoto").value = "";
+  if (!f) return;
+  try {
+    const b = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(b.width, b.height));
+    const c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k;
+    c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+    await sendPayload({ kind: "image", mediaUrl: c.toDataURL("image/jpeg", 0.72), text: "" });
+  } catch (e) { toast(e.message); }
+};
+$("inpFile").onchange = async () => {
+  const f = $("inpFile").files[0]; $("inpFile").value = "";
+  if (!f) return;
+  if (f.size > 500000) return toast("File too large (max 500 KB)");
+  const r = new FileReader();
+  r.onload = () => sendPayload({ kind: "file", fileName: f.name, mediaUrl: r.result, text: "" }).catch((e) => toast(e.message));
+  r.readAsDataURL(f);
+};
+
+// Settings menu (NO edit name/photo, NO archive/delete/leave)
+function openMenu() {
+  if ($("menuPop")) { closePops(); return; }
+  closePops();
+  $("popHost").innerHTML = `<div class="pop" id="menuPop">
+    <button type="button" id="mInfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Community Info &amp; Members</button>
+    <button type="button" id="mSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Search messages</button>
+    <button type="button" id="mMedia"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>Shared Media &amp; Files</button>
+    <button type="button" id="mMute"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>${muted ? "Unmute notifications" : "Mute notifications"}</button>
+    <button type="button" id="mClear"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>Clear view</button>
+  </div>`;
+  $("mInfo").onclick = () => {
+    closePops();
+    const meta = (group && group.memberMeta) || {};
+    const mems = (group && group.members) || [];
+    const admins = new Set((group && group.admins) || []);
+    const rows = mems.map((uid) => {
+      const m = meta[uid] || {};
+      const nm = m.name || (m.email ? m.email.split("@")[0] : "Member");
+      const role = group && uid === group.ownerUid ? "Owner" : (admins.has(uid) ? "Admin" : "");
+      return `<div class="mem-row"><div class="av">${m.photoURL ? `<img src="${esc(m.photoURL)}" alt="">` : esc(ini(nm))}</div><div class="nm">${esc(nm)}${badgeHtml(uid)}</div>${role ? `<span class="role">${role}</span>` : ""}</div>`;
+    }).join("") || `<div class="empty">No members yet.</div>`;
+    openModal(`<h3>Community Chat<button type="button" data-x>&times;</button></h3><div style="font-size:12.5px;color:var(--mute);margin-bottom:8px">${mems.length} members · Official tester space</div>${rows}`);
+  };
+  $("mSearch").onclick = () => {
+    closePops();
+    openModal(`<h3>Search messages<button type="button" data-x>&times;</button></h3><input id="sq" placeholder="Type keyword…"><div id="sRes" style="margin-top:8px"></div>`);
+    $("sq").oninput = () => {
+      const q = $("sq").value.trim().toLowerCase();
+      const hits = q ? msgs.filter((m) => !m.deleted && String(m.text || m.fileName || "").toLowerCase().includes(q)).slice(-30).reverse() : [];
+      $("sRes").innerHTML = hits.length ? hits.map((m) => `<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:13px"><b>${esc(m.senderName || "Member")}</b> · <span style="color:var(--mute)">${fmtTime(m.createdAt)}</span><div>${esc(m.text || m.fileName || "")}</div></div>`).join("") : `<div style="color:var(--mute);font-size:12.5px;padding:10px 0">${q ? "No matches found." : "Search text or filenames."}</div>`;
+    };
+  };
+  $("mMedia").onclick = () => {
+    closePops();
+    const imgs = msgs.filter((m) => !m.deleted && m.kind === "image" && m.mediaUrl);
+    const files = msgs.filter((m) => !m.deleted && m.kind === "file" && m.mediaUrl);
+    openModal(`<h3>Shared Media &amp; Files<button type="button" data-x>&times;</button></h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">${imgs.map((m) => `<img src="${esc(m.mediaUrl)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">`).join("")}</div>
+      ${files.map((m) => `<a class="m-file" href="${esc(m.mediaUrl)}" target="_blank" rel="noopener">${esc(m.fileName || "File")}</a>`).join("")}
+      ${!imgs.length && !files.length ? `<div class="empty">No shared media yet.</div>` : ""}`);
+  };
+  $("mMute").onclick = () => { muted = !muted; localStorage.setItem("sp_comm_muted", muted ? "1" : "0"); closePops(); toast(muted ? "Notifications muted" : "Notifications unmuted"); };
+  $("mClear").onclick = () => {
+    closePops();
+    if (confirm("Clear messages from your screen? (Others still see them)")) {
+      clearedAt = Date.now(); localStorage.setItem("sp_comm_cleared", String(clearedAt)); renderMsgs();
+    }
+  };
+}
+
+// Message actions popup (React, Reply, Copy, Edit, Delete)
+function openMsgActions(m, anchorEl) {
+  closePops();
+  const isMe = me && m.senderUid === me.uid;
+  const r = anchorEl.getBoundingClientRect();
+  const pop = document.createElement("div");
+  pop.className = "pop";
+  pop.style.top = Math.min(window.innerHeight - 250, Math.max(12, r.bottom + 4)) + "px";
+  pop.style.left = Math.min(window.innerWidth - 210, Math.max(10, r.left)) + "px";
+  pop.innerHTML = `<div class="react-row">${["👍","❤️","😂","🔥","👏"].map((e) => `<button type="button" data-e="${e}">${e}</button>`).join("")}</div>
+    <button type="button" id="maReply">Reply</button>
+    ${m.text ? `<button type="button" id="maCopy">Copy text</button>` : ""}
+    ${isMe && m.kind === "text" ? `<button type="button" id="maEdit">Edit</button>` : ""}
+    ${(isMe || team) ? `<button type="button" id="maDel" class="danger">Delete</button>` : ""}`;
+  $("popHost").appendChild(pop);
+  pop.querySelectorAll("[data-e]").forEach((b) => b.onclick = () => { toggleReact(m.id, b.dataset.e); closePops(); });
+  pop.querySelector("#maReply").onclick = () => {
+    closePops();
+    replyTo = { id: m.id, name: m.senderName || "Member", text: m.text || m.kind || "Message" };
+    $("rbWho").textContent = replyTo.name; $("rbTxt").textContent = replyTo.text;
+    $("replyBar").classList.remove("hide"); $("inp").focus();
+  };
+  const cp = pop.querySelector("#maCopy");
+  if (cp) cp.onclick = () => { closePops(); navigator.clipboard.writeText(m.text).then(() => toast("Copied")); };
+  const ed = pop.querySelector("#maEdit");
+  if (ed) ed.onclick = () => { closePops(); editingId = m.id; $("inp").value = m.text || ""; syncComposer(); $("inp").focus(); };
+  const dl = pop.querySelector("#maDel");
+  if (dl) dl.onclick = () => { closePops(); if (confirm("Delete this message?")) msgsCol().doc(m.id).update({ deleted: true, text: "" }).catch((e) => toast(e.message)); };
+}
+
+async function toggleReact(mid, emo) {
+  if (!me) return;
+  const m = msgs.find((x) => x.id === mid);
+  if (!m) return;
+  const has = ((m.reactions || {})[emo] || []).includes(me.uid);
+  await msgsCol().doc(mid).update({ [`reactions.${emo}`]: FieldValue[has ? "arrayRemove" : "arrayUnion"](me.uid) }).catch(() => {});
+}
+async function votePoll(mid, idx) {
+  if (!me) return;
+  const m = msgs.find((x) => x.id === mid);
+  if (!m || !m.poll) return;
+  const arr = ((m.poll.votes || {})[idx] || []);
+  await msgsCol().doc(mid).update({ [`poll.votes.${idx}`]: FieldValue[arr.includes(me.uid) ? "arrayRemove" : "arrayUnion"](me.uid) }).catch(() => {});
+}
+
+// Audio call overlay (community status synced on group doc)
+let callMuted = false;
+async function startOrJoinCall() {
+  if (!me) return toast("Sign in first");
+  $("callOvl").classList.remove("hide");
+  $("callBar").classList.add("hide");
+  $("callStatus").textContent = "In audio room · Connected";
+  await grpRef().set({ activeCall: { by: me.uid, byName: myName(), at: Date.now() } }, { merge: true }).catch(() => {});
+}
+$("btnCallMute").onclick = () => { callMuted = !callMuted; $("btnCallMute").classList.toggle("muted", callMuted); toast(callMuted ? "Mic muted" : "Mic unmuted"); };
+$("btnCallEnd").onclick = async () => {
+  $("callOvl").classList.add("hide");
+  if (group && group.activeCall && (group.activeCall.by === me.uid || team)) {
+    await grpRef().set({ activeCall: null }, { merge: true }).catch(() => {});
+  }
+};
+
+function closePops() { $("popHost").innerHTML = ""; }
+function openModal(html) {
+  $("modalHost").innerHTML = `<div class="backdrop" id="mBg"><div class="modal">${html}</div></div>`;
+  $("mBg").onclick = (e) => { if (e.target.id === "mBg" || e.target.closest("[data-x]")) closeModal(); };
+}
+function closeModal() { $("modalHost").innerHTML = ""; }
+document.addEventListener("click", (e) => { if (!e.target.closest(".pop,#btnAttach,#btnMenu,[data-tap]")) closePops(); });
+</script>
+</body>
+</html>
